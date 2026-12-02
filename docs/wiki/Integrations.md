@@ -8,7 +8,7 @@ NextUp is meant to be useful with nothing connected. Connections are optional.
 
 As of 2026-11-17:
 
-- Read-only Gmail and Google Calendar import, and job-listing fetching from four providers (Adzuna, Greenhouse, Lever and Ashby), exist in the code. All are switched off, and there is no supported way to enable them.
+- Read-only Gmail and Google Calendar import, and job-listing fetching from four providers (Adzuna, Greenhouse, Lever and Ashby), exist in the code. All ship off by default. For controlled local testing, the development launcher lets a maintainer enable Gmail and Calendar independently. Provider and platform validation is pending.
 - Nothing has been validated for public use, so nothing has a support status.
 - Other mail and calendar providers, sending mail, AI assistance and assistant or workflow access are not implemented. Which of them to build, and how, is undecided.
 

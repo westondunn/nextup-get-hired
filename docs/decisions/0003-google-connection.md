@@ -137,7 +137,7 @@ Disconnect makes at most one remote attempt within five seconds. It skips that a
 
 #### Lifecycle API and troubleshooting
 
-In every shipped configuration both Google capabilities are switched off. The guarded enablement path and clean-machine setup are tracked in [#14](https://github.com/westondunn/nextup-get-hired/issues/14). In an eligible configuration, unlock the local session, save the registered client in Settings and start consent with the required read-only capabilities. The [Settings walkthrough](../DEVELOPMENT.md#google-connection-in-settings) describes testing, reauthorization, disconnect and recovery. The backend contract is:
+Both Google capabilities ship off. The [local development opt-in](../DEVELOPMENT.md#google-development-opt-in) enables each independently under [#83](https://github.com/westondunn/nextup-get-hired/issues/83). Clean-machine validation remains open in [#14](https://github.com/westondunn/nextup-get-hired/issues/14). In an eligible configuration, unlock the local session, save the registered client in Settings and start consent with the required read-only capabilities. The [Settings walkthrough](../DEVELOPMENT.md#google-connection-in-settings) describes testing, reauthorization, disconnect and recovery. The backend contract is:
 
 | Local endpoint | Result |
 | --- | --- |
@@ -220,9 +220,9 @@ On 2026-11-23 the maintainer approved reconciling #10 with the failure behavior 
 | --- | --- | --- |
 | Google's authorization endpoint | Client ID, redirect address, scopes, `state`, PKCE challenge | The user's browser |
 | Google's token and revocation endpoints | Authorization code, client ID, client secret, PKCE verifier, refresh token | The `api` and `worker` services |
-| Gmail and Calendar APIs | Read requests with an access token | The `worker` service |
+| Gmail and Calendar APIs | Access token and read requests, including the configured Gmail search or Calendar time window | The `api` service for account lookup and connection tests, and the `worker` for sync |
 
-Nothing is sent to the NextUp project or to any other party. Data flows from Google to the local installation only.
+The selected Google services receive these requests and return the results to the local installation. NextUp imports are stored locally.
 
 ## Alternatives considered
 
@@ -247,7 +247,7 @@ Nothing is sent to the NextUp project or to any other party. Data flows from Goo
 1. **Connect** ([#10](https://github.com/westondunn/nextup-get-hired/issues/10)): the key secret in the launcher and Compose validation, the migration, saving client credentials, the start and callback routes, the `NXG-C08` change, and stored credentials reaching the adapters. Mocked provider calls only.
 2. **Manage** ([#11](https://github.com/westondunn/nextup-get-hired/issues/11)): status, test, reauthorize, disconnect with revocation, and the needs-reauthorization state.
 3. **Settings** ([#12](https://github.com/westondunn/nextup-get-hired/issues/12)): the redirect addresses to register, granted and used capabilities shown separately, actionable errors, accessibility coverage.
-4. **Validate** ([#14](https://github.com/westondunn/nextup-get-hired/issues/14)): the setup guide, the explicit way to switch a flag on, and a clean-machine run. A live-account test needs separate approval.
+4. **Validate** ([#14](https://github.com/westondunn/nextup-get-hired/issues/14)): the setup guide and a clean-machine run using the opt-in from [#83](https://github.com/westondunn/nextup-get-hired/issues/83). A live-account test needs separate approval.
 
 The all-day event work ([#38](https://github.com/westondunn/nextup-get-hired/issues/38)) also adds a migration. Whichever lands first is the first revision after the pinned history.
 

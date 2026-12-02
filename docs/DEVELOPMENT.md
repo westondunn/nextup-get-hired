@@ -49,7 +49,7 @@ python3 scripts/local.py --env dev stop      # stop; data is kept
 
 - `start` creates `.env.dev` from `env/dev.env.example` and generates database passwords as files under `.secrets/dev/`. Neither is committed.
 - `start` also generates `.secrets/dev/setup_code`, the code that starts a local session (`POST /api/session`). An installation created before this file existed gets it on its next `start`. Changing or running mail and calendar sync requires that session; enter the code under Settings, Integrations. The session also protects saving the Google client, reading connection status, starting or renewing consent, testing the grant and disconnecting. Google returns the browser to `GET /api/google/callback`, which completes only a flow started by that session. See [decisions/0001-local-session-boundary.md](decisions/0001-local-session-boundary.md).
-- `start` generates `.secrets/dev/token_key` for the encrypted Google client and grant. Only the API and worker receive the key. Staging refuses it. The launcher keeps both sync flags off. The [Google Settings walkthrough](#google-connection-in-settings) describes the controls and their behavior with synthetic data.
+- `start` generates `.secrets/dev/token_key` for the encrypted Google client and grant. Only the API and worker receive the key. Staging refuses it. Both sync flags default to off. The [Google Settings walkthrough](#google-connection-in-settings) describes the controls and their behavior with synthetic data.
 - `start` never migrates. Until `migrate` has initialised the schema, the services refuse to work. The same applies after an update that adds a migration revision: the services refuse with `NXG-L03` until `migrate` has been run again. `migrate` shows a read-only plan first and applies it only after you type the confirmation code it prints.
 - The API and the web interface are published on the loopback interface only, by default on ports 18000 and 15173.
 - Open them as `127.0.0.1` or `localhost`. The API answers `400` to any other host name, and `403` to a state-changing request that a browser reports as coming from another origin. A proxy in front of the API must forward the browser's `Host` header unchanged, as `frontend/vite.config.ts` does. See [decisions/0001-local-session-boundary.md](decisions/0001-local-session-boundary.md).
@@ -59,7 +59,7 @@ python3 scripts/local.py --env dev stop      # stop; data is kept
 
 ### Google connection in Settings
 
-Open **Settings → Integrations** and unlock the session with the installation's setup code. A shipped installation reports that Gmail and Calendar are switched off. The following controls were exercised with synthetic API responses. The clean-machine setup and live-provider checks belong to [#14](https://github.com/westondunn/nextup-get-hired/issues/14).
+Open **Settings → Integrations** and unlock the session with the installation's setup code. With the default flags, the card reports that Gmail and Calendar are switched off. The following controls were exercised with synthetic API responses. The clean-machine setup and live-provider checks belong to [#14](https://github.com/westondunn/nextup-get-hired/issues/14).
 
 - In an eligible installation, save the Web application client and register the callback address shown in your own Settings. Its port depends on the installation. Select the read-only capabilities and start consent. Reauthorization uses the same Google consent screen.
 - Check the report for each capability. The installation can enable a capability that the account has yet to grant. A sync attempt, a successful sync, and a connection test are separate events. The card reports when success is unknown, current or stale.
@@ -76,7 +76,22 @@ Disconnect opens a confirmation with keyboard focus on **Cancel**. Escape return
 
 ## External integrations
 
-Job-listing fetching (Adzuna, and Greenhouse, Lever and Ashby boards), read-only Gmail and Google Calendar sync, and the optional external classifier are switched off in every shipped configuration, and there is no supported way to enable them yet. The classifier's interface is described in [CORRESPONDENCE_SYNC.md](CORRESPONDENCE_SYNC.md). What exists in the code and what has been tested are recorded separately in [INTEGRATIONS.md](INTEGRATIONS.md).
+Google sync is available for controlled development validation. Job-listing fetching (Adzuna, Greenhouse, Lever and Ashby) and the optional external classifier remain disabled. The classifier's interface is described in [CORRESPONDENCE_SYNC.md](CORRESPONDENCE_SYNC.md). What exists in the code and what has been tested are recorded separately in [INTEGRATIONS.md](INTEGRATIONS.md).
+
+### Google development opt-in
+
+On a local development installation, edit the launcher-created `.env.dev` (mode `0600`). Set only the capabilities you intend to exercise. For example, to make Gmail available and leave Calendar off, use:
+
+```dotenv
+NEXTUP_DEV_GMAIL_SYNC_ENABLED=true
+NEXTUP_DEV_CALENDAR_SYNC_ENABLED=false
+```
+
+Each key accepts lowercase `true` or `false`. A missing key means `false`, including on an older installation. Values exported in the shell are refused. Staging and disposable CI keep both capabilities off. Keep the setup code, client secret and tokens out of this file.
+
+Run `python3 scripts/local.py --env dev doctor` to validate the selection and `python3 scripts/local.py --env dev start` to apply it. The API and worker receive the selected flags. On a fresh install, use **Settings → Integrations** to unlock, register your own Google Web client, grant the selected read-only access and enable the corresponding sync. If the installation already has a usable grant and saved sync preferences, enabling the installation flag again can resume that sync. See [Google connection in Settings](#google-connection-in-settings) and the [Google capability profile](INTEGRATIONS.md#google-development-profile).
+
+To roll back, pause the enabled syncs in Settings. Use **Disconnect** while the installation still permits Google access if you want to remove local credentials and attempt remote revocation. If revocation is unconfirmed, remove the app in Google Account. Set both keys to `false` or remove them, then run `doctor` and `start` again. Confirm both capabilities report switched off and check that imported records and your edits are still present. Changing flags by itself retains the saved grant, preferences, volumes, token key and data.
 
 ## Branches and pull requests
 
