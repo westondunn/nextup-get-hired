@@ -532,8 +532,9 @@ function UnlockedConnection({
             <button
               aria-describedby={testDescriptionId}
               type="button"
-              className={actionButton}
-              disabled={!!busy || reading || confirming}
+              className={actionButton + ' aria-disabled:opacity-50'}
+              aria-disabled={busy === 'test' || undefined}
+              disabled={(!!busy && busy !== 'test') || reading || confirming}
               onClick={() => void testGrant()}
             >
               Test connection
@@ -558,16 +559,18 @@ function UnlockedConnection({
           )}
         </div>
       )}
-      <p role="status" aria-atomic="true" className="mt-2 text-sm font-medium text-slate-800">
-        {reading && connection
-          ? 'Refreshing local status…'
-          : busy === 'test'
-            ? 'Testing read-only access…'
-            : busy === 'disconnect'
-              ? 'Disconnecting…'
-              : notice}
-      </p>
-      {probes && <GoogleTestResults results={probes} />}
+      <div role="status" aria-atomic="true">
+        <p className="mt-2 text-sm font-medium text-slate-800">
+          {reading && connection
+            ? 'Refreshing local status…'
+            : busy === 'test'
+              ? 'Testing read-only access…'
+              : busy === 'disconnect'
+                ? 'Disconnecting…'
+                : notice}
+        </p>
+        {probes && <GoogleTestResults results={probes} />}
+      </div>
       {warning && (
         <div role="alert" className="mt-2 text-sm text-amber-900">
           {warning}{' '}
