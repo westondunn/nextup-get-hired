@@ -2,7 +2,7 @@
 
 This is the canonical record of what NextUp can connect to, what has actually been tested, and how that is described. The direction behind it is in [decision 0002](decisions/0002-standards-first-interoperability.md). The process for keeping it current is tracked in [#27](https://github.com/westondunn/nextup-get-hired/issues/27).
 
-**Inventory compared on 2026-12-02 at [`a0539a2`](https://github.com/westondunn/nextup-get-hired/commit/a0539a255202c4dfd73c3586fa49d5e434efdc52). Every integration ships off. Local development can opt into read-only Gmail and Calendar independently. Every support status is None.**
+**Inventory compared on 2026-12-02 at [`4d6d99f`](https://github.com/westondunn/nextup-get-hired/commit/4d6d99fa4b23ed6a6d4ec70601578523e9505d2c). Every integration ships off. Local development can opt into read-only Gmail and Calendar independently. Every support status is None.**
 
 NextUp's core does not need any of these. The workspace is intended to be useful with nothing connected.
 
@@ -148,4 +148,4 @@ A profile must not describe an integration as local if it sends data to another 
 | Destinations | The browser sends consent parameters to `accounts.google.com`. The API or worker sends OAuth exchanges, refreshes or revocation requests to `oauth2.googleapis.com`. Read requests send the access token and applicable IDs, search or time window to `gmail.googleapis.com` or `www.googleapis.com`. [Connection decision and flows](decisions/0003-google-connection.md#what-leaves-the-machine) |
 | Retention | Imported records and edits remain in local PostgreSQL after disabling or disconnecting. Disconnect deletes the stored client and grant, pauses both syncs and attempts remote revocation when eligible. Provider-side log retention is unknown. |
 | Failures and limits | Settings distinguishes missing grants, reauthorization and read errors for each capability. A partial grant permits only the granted reads. If revocation is unconfirmed, remove third-party access in Google Account. Staging and CI keep both switches off. |
-| Evidence and support | Launcher and rendered configuration reviewed at `a0539a2`. OAuth and lifecycle behavior have [simulated-provider coverage](https://github.com/westondunn/nextup-get-hired/pull/78). No live-tested account type, NextUp release or platform is recorded. Both support statuses remain **None** pending [#14](https://github.com/westondunn/nextup-get-hired/issues/14). |
+| Evidence and support | Launcher and rendered configuration reviewed at `4d6d99f`. OAuth and lifecycle behavior have [simulated-provider coverage](https://github.com/westondunn/nextup-get-hired/pull/78). No live-tested account type, NextUp release or platform is recorded. Both support statuses remain **None** pending [#14](https://github.com/westondunn/nextup-get-hired/issues/14). |
