@@ -64,7 +64,8 @@ _COMMON_KEYS = (
     "TASK_HISTORY_RETENTION_DAYS",
     "TASK_HISTORY_BATCH_SIZE",
 )
-_DEV_ONLY_KEYS = ("LOCAL_UID", "LOCAL_GID")
+GOOGLE_SYNC_KEYS = ("GMAIL_SYNC_ENABLED", "CALENDAR_SYNC_ENABLED")
+_DEV_ONLY_KEYS = ("LOCAL_UID", "LOCAL_GID", *GOOGLE_SYNC_KEYS)
 _STAGING_ONLY_KEYS = ("SECRETS_DIR", "SECRETS_GID")
 
 ENVIRONMENTS = {
@@ -151,8 +152,7 @@ INIT_MOUNT_TARGET = "/docker-entrypoint-initdb.d"
 GUARD_ENTRYPOINT = ["python", "-m", "app.guard"]
 INTEGRATION_FLAGS = (
     "NEXTUP_FIXTURE_DATA_MODE",
-    "NEXTUP_GMAIL_SYNC_ENABLED",
-    "NEXTUP_CALENDAR_SYNC_ENABLED",
+    *(f"NEXTUP_{key}" for key in GOOGLE_SYNC_KEYS),
     "NEXTUP_LIVE_JOB_FETCH_ENABLED",
     "NEXTUP_EXTERNAL_CLASSIFIER_ENABLED",
 )
@@ -369,6 +369,11 @@ def validate_env_values(
             f"Env file for {env.name} contains keys outside its allowlist: " + ", ".join(unknown)
         )
     p = env.prefix
+    if env.name == "dev":
+        for suffix in GOOGLE_SYNC_KEYS:
+            key = p + suffix
+            if values.get(key, "false") not in ("true", "false"):
+                raise IsolationError(f"{key} must be true or false")
     if require_identity:
         if not UUID4.fullmatch(values.get(f"{p}INSTANCE_ID", "")):
             raise IsolationError(f"{p}INSTANCE_ID must be a newly generated lowercase UUID4")
@@ -543,12 +548,21 @@ def _bind_allowed(env: Environment, service: str, mount: dict) -> bool:
     return False
 
 
-def validate_config(config: dict, env: Environment, protected=None) -> None:
+def validate_config(
+    config: dict, env: Environment, protected=None, *, env_values: dict[str, str] | None = None
+) -> None:
     """Validate a merged Compose model (docker JSON or the static merge below)."""
     protected = protected or load_protected(None)
 
     def fail(message):
         raise IsolationError(f"{env.name}: {message}")
+
+    # Compare the render to the selected file independently of Compose interpolation.
+    env_values = env_values or {}
+    validate_env_values(env_values, env, require_identity=False)
+    google_flags = {
+        f"NEXTUP_{key}": env_values.get(env.prefix + key, "false") for key in GOOGLE_SYNC_KEYS
+    }
 
     name = config.get("name")
     if name != env.project or not OSS_PROJECT.fullmatch(str(name)):
@@ -654,7 +668,9 @@ def validate_config(config: dict, env: Environment, protected=None) -> None:
             if target != f"/run/secrets/{source}":
                 fail(f"{sname} mounts secret {source} at an unexpected path")
         if sname in BACKEND_SERVICES:
-            _validate_backend(fail, sname, service, values, env, protected)
+            _validate_backend(fail, sname, service, values, env, protected, google_flags)
+        elif google_flags.keys() & values.keys():
+            fail(f"{sname} must not receive Google sync settings")
         elif sname != "postgres" and any(
             k.startswith(("NEXTUP_DB_", "NEXTUP_MIGRATION", "POSTGRES_")) for k in values
         ):
@@ -679,7 +695,7 @@ def validate_config(config: dict, env: Environment, protected=None) -> None:
     _validate_secrets(fail, config.get("secrets") or {}, env)
 
 
-def _validate_backend(fail, sname, service, values, env, protected) -> None:
+def _validate_backend(fail, sname, service, values, env, protected, google_flags) -> None:
     """Credential and guard contract for api, worker, scheduler and migrate."""
     unknown = sorted(set(values) - BACKEND_ENV_KEYS)
     if unknown:
@@ -697,6 +713,8 @@ def _validate_backend(fail, sname, service, values, env, protected) -> None:
         "NEXTUP_REDIS_URL": "redis://redis:6379/0",
         **{flag: "false" for flag in INTEGRATION_FLAGS},
     }
+    if env.name == "dev" and sname in ("api", "worker"):
+        expected.update(google_flags)
     if sname == "migrate":
         expected.update(
             NEXTUP_DB_ROLE="migrator",

@@ -283,6 +283,49 @@ class RenderedEnvironments(unittest.TestCase):
                         key, r"GOOGLE|GMAIL_REFRESH|ADZUNA|GREENHOUSE|N8N", (name, key)
                     )
 
+    def test_dev_google_capabilities_match_only_the_selected_api_and_worker_flags(self):
+        for gmail, calendar in (
+            ("false", "false"),
+            ("true", "false"),
+            ("false", "true"),
+            ("true", "true"),
+        ):
+            selected = variables(
+                DEV, NEXTUP_DEV_GMAIL_SYNC_ENABLED=gmail, NEXTUP_DEV_CALENDAR_SYNC_ENABLED=calendar
+            )
+            config = oss_env.static_config(DEV, selected)
+            with self.subTest(gmail=gmail, calendar=calendar):
+                oss_env.validate_config(config, DEV, env_values=selected)
+                for service in oss_env.BACKEND_SERVICES:
+                    flags = config["services"][service]["environment"]
+                    actual = (
+                        flags["NEXTUP_GMAIL_SYNC_ENABLED"],
+                        flags["NEXTUP_CALENDAR_SYNC_ENABLED"],
+                    )
+                    expected = (
+                        (gmail, calendar) if service in ("api", "worker") else ("false", "false")
+                    )
+                    self.assertEqual(actual, expected)
+
+    def test_google_render_drift_is_refused_before_start(self):
+        selected = variables(DEV, NEXTUP_DEV_GMAIL_SYNC_ENABLED="true")
+        for service, flag, unexpected in (
+            ("api", "GMAIL", "false"),
+            ("worker", "GMAIL", "false"),
+            ("api", "CALENDAR", "true"),
+            ("worker", "CALENDAR", "true"),
+            ("scheduler", "GMAIL", "true"),
+            ("migrate", "GMAIL", "true"),
+            ("frontend", "GMAIL", "true"),
+        ):
+            with self.subTest(service=service, flag=flag):
+                config = oss_env.static_config(DEV, selected)
+                config["services"][service].setdefault("environment", {})[
+                    f"NEXTUP_{flag}_SYNC_ENABLED"
+                ] = unexpected
+                with self.assertRaises(oss_env.IsolationError):
+                    oss_env.validate_config(config, DEV, env_values=selected)
+
     def test_first_boot_script_is_mounted_read_only_into_postgres_only(self):
         for env in (DEV, STG):
             services = oss_env.static_config(env, variables(env))["services"]

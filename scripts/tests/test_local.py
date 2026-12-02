@@ -647,6 +647,53 @@ class StartAndEnvFile(unittest.TestCase):
                 {n: (root / ".secrets/dev" / n).read_text() for n in oss_env.SECRET_NAMES}, before
             )
 
+    def test_launcher_accepts_google_opt_in_from_the_dev_file_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = workspace(directory)
+            env_file = root / ".env.dev"
+            env_file.write_text(valid_env_text(NEXTUP_DEV_GMAIL_SYNC_ENABLED="true"))
+            os.chmod(env_file, 0o600)
+            stack = self.stack(root)
+            model = rendered_dev(str(root))
+            for service in ("api", "worker"):
+                model["services"][service]["environment"]["NEXTUP_GMAIL_SYNC_ENABLED"] = "true"
+            stack.compose = MagicMock(return_value=json.dumps(model))
+            with patch("builtins.print"):
+                stack.start()
+            # An older file, or one with the opt-in removed, must reject the same render.
+            env_file.write_text(valid_env_text())
+            stack.compose.reset_mock()
+            with patch("builtins.print"), self.assertRaisesRegex(oss_env.IsolationError, "GMAIL"):
+                stack.start()
+            self.assertEqual(stack.compose.call_count, 1)
+
+        for key in ("NEXTUP_DEV_GMAIL_SYNC_ENABLED", "NEXTUP_CALENDAR_SYNC_ENABLED"):
+            with self.subTest(key=key), self.assertRaises(oss_env.IsolationError):
+                local.LocalStack("dev", environ={**CLEAN, key: "true"})
+
+    def test_google_selections_are_literal_booleans_and_dev_only(self):
+        for suffix in oss_env.GOOGLE_SYNC_KEYS:
+            for value in ("TRUE", "1", "", SENTINEL):
+                key = f"NEXTUP_DEV_{suffix}"
+                with (
+                    self.subTest(key=key, value=value),
+                    self.assertRaises(oss_env.IsolationError) as error,
+                ):
+                    oss_env.validate_env_values(
+                        {key: value}, oss_env.ENVIRONMENTS["dev"], require_identity=False
+                    )
+                self.assertNotIn(SENTINEL, str(error.exception))
+            for prefix in ("NEXTUP_DEV_", "NEXTUP_STG_"):
+                with (
+                    self.subTest(prefix=prefix, suffix=suffix),
+                    self.assertRaises(oss_env.IsolationError),
+                ):
+                    oss_env.validate_env_values(
+                        {prefix + suffix: "true"},
+                        oss_env.ENVIRONMENTS["staging"],
+                        require_identity=False,
+                    )
+
     def test_unsafe_env_files_stop_before_compose(self):
         cases = {
             "foreign key": valid_env_text(POSTGRES_PASSWORD="k" * 32),
