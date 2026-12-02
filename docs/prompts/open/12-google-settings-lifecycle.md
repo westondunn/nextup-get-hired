@@ -8,10 +8,10 @@ validation_model: gpt-6.1-terra
 depends_on: live-11-google-connection-lifecycle
 approval_gates: full-verification, visual-accessibility-validation
 canonical_sources: frontend/src/hub/GoogleConnectionCard.tsx, frontend/src/hub/google-api.ts, docs/decisions/0003-google-connection.md, https://github.com/westondunn/nextup-get-hired/issues/12
-last_reviewed_commit: f9024aacbfead69bf9afafa93877b9a001f7a59a
+last_reviewed_commit: 688dc09eb7e01e2506beee328fdebf968573c063
 ---
 
-# Complete Google lifecycle controls in Settings
+# Verify Google lifecycle controls in Settings
 
 ## Outcome
 
@@ -20,52 +20,53 @@ disconnect actions, granted capabilities, last-success/staleness information, an
 
 ## Baseline and authority
 
-Refresh `origin/main`, issue #12, the accepted #11 interface, and PR #56's existing connection card,
-tests, and browser flow. Rebaseline stale issue text that still says no connect control exists.
+Review current `origin/main`, issue #12, the [merged Settings implementation](https://github.com/westondunn/nextup-get-hired/pull/79)
+and the [release checklist](../../RELEASE_CHECKLIST.md#google-connection). The merged change
+includes per-capability states, lifecycle actions, and synthetic browser, focus and reflow
+checks. The outstanding accessibility evidence is a screen-reader listening session.
 
 ## Scope
 
-- Extend `GoogleConnectionCard` and its API module rather than rebuilding them.
-- Render each backend state distinctly and announce status changes.
-- Add confirmation and clear failure feedback for disconnect; keep reauthorization in the existing
-  browser navigation flow.
-- Correct unconditional locality copy where an enabled integration sends data to Google.
+- Compare each issue criterion with the current UI, tests and existing browser evidence.
+- Exercise the Settings card with a screen reader and synthetic connection states, including
+  status changes, failures, disconnect confirmation and focus after cancel or session expiry.
+- Correct reproduced accessibility defects and cover each correction with a regression test.
 
 ## Non-goals
 
-No backend lifecycle invention, new scopes, general Settings redesign, live-provider validation,
-or support claim.
+Backend behavior, Google permissions, live-account validation, and wider Settings redesigns fall
+outside this issue.
 
 ## Interfaces and data flow
 
-Use only the accepted #11 response/actions. Keep secrets out of component state except the existing
-one-time client-secret input and out of browser storage. Render stored URLs only through `safeHref`.
+Exercise the existing #11 API through the Settings card with synthetic responses. Check that
+the card keeps secrets out of component state and browser storage, uses `safeHref` for links
+and offers an actionable local retry when the status service is unavailable.
 
 ## Safety and approval gates
 
-Preserve the local-session boundary. Destructive disconnect needs an accessible confirmation and
-must not delete imported records. Full browser verification and hands-on accessibility validation
-require their named approvals; no live Google account is authorized.
+Use a synthetic installation. Preserve the local-session boundary, disconnect confirmation,
+imported records and user edits. Confirm the hands-on accessibility session is authorized and
+obtain the per-run opt-in before full disposable verification.
 
 ## Implementation steps
 
-1. Map every lifecycle state/action to UI copy, focus behavior, and accessible announcement.
-2. Extend the existing API types and card with the accepted backend contract.
-3. Add component and mocked browser-flow coverage, including failure recovery.
-4. Open a review-ready feature PR and stop before approval or merge.
+1. Link each acceptance criterion to coverage on the reviewed commit.
+2. Record the screen reader, OS, browser, steps, actual announcements and resulting focus.
+3. Fix and recheck any failed criterion in the existing card. Record gaps when a step cannot run.
+4. Submit a review-ready pull request with results and any focused corrections.
 
 ## Verification
 
-Run targeted Vitest, frontend typecheck/build/format, and safe backend contract tests. Use Terra
-Ultra for keyboard, focus, zoom/reflow, and screen-reader-oriented inspection after implementation.
-Request approval before Playwright through the disposable stack.
+Run affected Vitest and mocked browser scenarios for code changes, plus the frontend build and
+format checks. Check accessible names, visible focus and keyboard navigation. Record the actual
+screen-reader output separately from the DOM accessibility tree and automated assertions.
 
 ## Documentation and evidence
 
-Update setup/troubleshooting drafts and release-checklist evidence without saying Google is
-available or supported. Record mocked versus hands-on evidence separately.
+Link the dated results and exact commit from the release checklist and Settings walkthrough.
+Retain the #14 gate for provider and clean-machine validation.
 
 ## Stop conditions
 
-Stop if #11's interface is not accepted, a UI action would bypass the session, imported data could
-be deleted, or validation would require a live account.
+Keep the acceptance gate open when a screen-reader session or a required scenario lacks evidence.
