@@ -604,6 +604,48 @@ def test_the_configuration_flag_is_still_the_outer_switch(settings_api, body, se
     database.commit.assert_not_called()
 
 
+@pytest.mark.parametrize("disabled", ["gmail", "calendar"])
+def test_editing_the_other_sync_preserves_a_dormant_preference(settings_api, disabled):
+    client, database, rows, current = settings_api
+    current["settings"] = STORED_ONLY.model_copy(update={f"{disabled}_sync_enabled": False})
+    rows[GoogleConnection] = connection()
+    rows[CorrespondenceSyncSettings] = CorrespondenceSyncSettings(
+        id=1,
+        enabled=True,
+        calendar_enabled=True,
+        query="label:old",
+        calendar_lookahead_days=14,
+        last_status="ok",
+        last_error="",
+        last_imported=1,
+        calendar_last_status="ok",
+        calendar_last_error="",
+        calendar_last_imported=1,
+    )
+    payload = {
+        "enabled": True,
+        "calendar_enabled": True,
+        "query": "label:new",
+        "calendar_lookahead_days": 21,
+    }
+    saved = client.put("/api/correspondence", json=payload)
+    assert saved.status_code == 200
+    for key, value in payload.items():
+        assert saved.json()[key] == value
+    database.commit.assert_called_once()
+
+    # Disconnect pauses both preferences, even if a row still contains a prior true.
+    rows[GoogleLifecycle].sync_paused = True
+    refused = client.put("/api/correspondence", json=payload)
+    message = (
+        correspondence.GMAIL_SWITCHED_OFF
+        if disabled == "gmail"
+        else correspondence.CALENDAR_SWITCHED_OFF
+    )
+    assert (refused.status_code, refused.json()) == (409, {"detail": message})
+    database.commit.assert_called_once()
+
+
 @pytest.mark.parametrize(
     "body,granted,allowed",
     [
