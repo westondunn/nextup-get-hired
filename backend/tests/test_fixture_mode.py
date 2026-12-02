@@ -84,7 +84,10 @@ PROVIDER_CALLS = {
         c, s, client_id="id", client_secret="secret", code="code", verifier="v", redirect_uri="u"
     ),
     "google-account": lambda s, c: google_oauth.account_addresses(
-        c, s, google_oauth.Grant("access", "refresh", frozenset({gmail.SCOPE}))
+        c,
+        s,
+        google_oauth.Grant("access", "refresh", frozenset({gmail.SCOPE})),
+        capabilities={"gmail"},
     ),
     "google-revoke": lambda s, c: google_oauth.revoke(c, s, "refresh"),
     "google-refresh": lambda s, c: gmail.request_access_token(

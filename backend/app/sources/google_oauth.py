@@ -11,6 +11,7 @@ No error raised here repeats anything Google returned, and nothing here logs.
 import base64
 import hashlib
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
@@ -151,27 +152,31 @@ def account_address(payload: dict, field: str) -> str:
     return address
 
 
-def account_addresses(client: httpx.Client, settings: Settings, grant: Grant) -> tuple[str, ...]:
-    """Every address the grant names for the account that consented. The first is stored.
+def account_addresses(
+    client: httpx.Client,
+    settings: Settings,
+    grant: Grant,
+    *,
+    capabilities: Collection[str],
+) -> dict[str, str]:
+    """Read identities through the selected or previously used, still-enabled capabilities.
 
-    No identity scope is requested, so the address is read through the APIs the grant
-    covers: Gmail's profile when mail was granted, and the identifier of the primary
-    calendar when calendar was. Both are read when both were granted, because a later
-    flow may cover only one of them and still has to recognize the same account.
+    Keep each address's source so the callback can distinguish a different account from
+    an address it could only compare by querying a disabled capability.
     """
     require_live_requests(settings)
-    lookups = [ACCOUNT_LOOKUPS[name] for name in grant.capabilities()]
-    if not lookups:
-        raise SourceError("no_account", NO_ACCOUNT)
-    addresses = []
-    for url, field in lookups:
+    addresses = {}
+    for name in grant.capabilities():
+        if name not in capabilities or not getattr(settings, name + "_sync_enabled"):
+            continue
+        url, field = ACCOUNT_LOOKUPS[name]
         payload = gmail._read_json(
             client, "GET", url, headers={"Authorization": f"Bearer {grant.access_token}"}
         )
-        address = account_address(payload, field)
-        if address not in addresses:
-            addresses.append(address)
-    return tuple(addresses)
+        addresses[name] = account_address(payload, field)
+    if not addresses:
+        raise SourceError("no_account", NO_ACCOUNT)
+    return addresses
 
 
 def revoke(client: httpx.Client, settings: Settings, token: str) -> bool:

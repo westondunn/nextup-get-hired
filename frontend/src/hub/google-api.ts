@@ -300,8 +300,9 @@ export const CALLBACK_PATH = '/api/google/callback';
 export const resultMessages = {
   connected: 'The Google account is connected.',
   connected_earlier_not_revoked:
-    'The Google account is connected. Access for the account connected before could not be ' +
-    'revoked. You can remove it in that Google Account, under third-party access.',
+    'The Google account is connected. Earlier access may still be active. If you switched ' +
+    'accounts, review third-party access in the previous Google Account. Removing access ' +
+    'from the connected account will also disconnect it.',
   declined: 'Access was declined at Google. Nothing was changed.',
   not_granted:
     'Google did not grant any of the access that was asked for. Nothing was stored. Connect ' +

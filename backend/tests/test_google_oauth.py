@@ -228,28 +228,44 @@ def addresses(grant, profile=None, calendar=None, seen=None):
     profile = profile or httpx.Response(200, json={"emailAddress": "Person@Example.Test"})
     calendar = calendar or httpx.Response(200, json={"id": "Person@Example.Test", "summary": "x"})
     with client_for(lookups(profile, calendar, [] if seen is None else seen)) as client:
-        return google_oauth.account_addresses(client, LIVE, grant)
+        return google_oauth.account_addresses(
+            client,
+            Settings(gmail_sync_enabled=True, calendar_sync_enabled=True),
+            grant,
+            capabilities=("gmail", "calendar"),
+        )
 
 
 def test_the_account_is_read_from_gmail_when_only_mail_was_granted():
     seen = []
-    assert addresses(grant_of(gmail.SCOPE), seen=seen) == ("person@example.test",)
+    assert addresses(grant_of(gmail.SCOPE), seen=seen) == {"gmail": "person@example.test"}
     assert [str(r.url) for r in seen] == [f"{gmail.API_BASE}/profile"]
 
 
 def test_the_account_is_read_from_the_primary_calendar_when_only_calendar_was_granted():
     seen = []
-    assert addresses(grant_of(google_calendar.SCOPE), seen=seen) == ("person@example.test",)
+    assert addresses(grant_of(google_calendar.SCOPE), seen=seen) == {
+        "calendar": "person@example.test"
+    }
     assert [str(r.url) for r in seen] == [google_oauth.PRIMARY_CALENDAR_URL]
 
 
 def test_both_addresses_are_read_when_both_were_granted_and_the_mailbox_comes_first():
     seen = []
     both = grant_of(gmail.SCOPE, google_calendar.SCOPE, "openid")
-    assert addresses(both, seen=seen) == ("person@example.test",)  # the same address once
-    assert len(seen) == 2
+    assert addresses(both, seen=seen) == {
+        "gmail": "person@example.test",
+        "calendar": "person@example.test",
+    }
+    assert [str(r.url) for r in seen] == [
+        f"{gmail.API_BASE}/profile",
+        google_oauth.PRIMARY_CALENDAR_URL,
+    ]
     calendar = httpx.Response(200, json={"id": "other.name@example.test"})
-    assert addresses(both, calendar=calendar) == ("person@example.test", "other.name@example.test")
+    assert addresses(both, calendar=calendar) == {
+        "gmail": "person@example.test",
+        "calendar": "other.name@example.test",
+    }
 
 
 @pytest.mark.parametrize(

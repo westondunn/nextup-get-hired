@@ -816,6 +816,20 @@ def test_a_partial_grant_is_stored_with_what_was_actually_granted(flow, scope, l
     assert flow.row().state == "connected" and flow.row().granted_scopes == granted
 
 
+@pytest.mark.parametrize("disabled", ["gmail", "calendar"])
+@pytest.mark.parametrize("selected_both", [True, False])
+def test_callback_rechecks_selected_capabilities_before_exchange(flow, disabled, selected_both):
+    flow.database.get.return_value = connected()
+    selected = ("gmail", "calendar") if selected_both else (disabled,)
+    state = flow.started(selected)
+    flow.current["settings"] = ENABLED.model_copy(update={f"{disabled}_sync_enabled": False})
+
+    assert result_word(flow.callback(state)) == "failed"
+    assert not flow.google.requests
+    assert opened_refresh_token(flow) == EARLIER_REFRESH
+    assert flow.callback(state).status_code == 400  # The spent flow cannot be retried.
+
+
 def test_the_stored_scopes_are_what_google_returned_not_what_was_asked(flow):
     extra = "https://www.googleapis.com/auth/userinfo.email"
     flow.google.token = httpx.Response(
@@ -825,6 +839,7 @@ def test_the_stored_scopes_are_what_google_returned_not_what_was_asked(flow):
     state = flow.started(("calendar",))
     assert result_word(flow.callback(state)) == "connected"
     assert flow.row().granted_scopes == sorted([gmail.SCOPE, google_calendar.SCOPE, extra])
+    assert flow.events == ["exchange", "calendar", "commit"]
 
 
 @pytest.mark.parametrize(
@@ -873,6 +888,26 @@ def test_the_same_account_is_recognized_by_either_of_its_addresses(flow):
     assert "revoke" not in flow.events
     assert flow.row().account_address == "mailbox.name@example.test"
     assert opened_refresh_token(flow) == REFRESH
+
+
+@pytest.mark.parametrize("selected,lookup", [("gmail", "profile"), ("calendar", "calendar")])
+@pytest.mark.parametrize("previously_granted_both", [True, False])
+def test_a_disabled_alias_is_never_probed_or_used_to_authorize_revocation(
+    flow, selected, lookup, previously_granted_both
+):
+    other = "calendar" if selected == "gmail" else "gmail"
+    previous = BOTH.split() if previously_granted_both else [google_oauth.CAPABILITY_SCOPES[other]]
+    flow.database.get.return_value = connected(
+        address="earlier.alias@example.test", granted_scopes=previous
+    )
+    flow.current["settings"] = ENABLED.model_copy(update={f"{other}_sync_enabled": False})
+    state = flow.started((selected,))
+
+    assert result_word(flow.callback(state)) == "connected_earlier_not_revoked"
+    assert flow.events == ["exchange", lookup, "commit"]
+    assert flow.google.sent(google_oauth.REVOCATION_URL) == []
+    assert opened_refresh_token(flow) == REFRESH
+    assert flow.row().granted_scopes == sorted(BOTH.split())
 
 
 def test_a_different_account_has_the_earlier_grant_revoked_once_the_new_one_is_stored(flow):
