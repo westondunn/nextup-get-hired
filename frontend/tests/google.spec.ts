@@ -255,7 +255,7 @@ test('@google-mock partial grant, stale sync and keyboard disconnect confirmatio
   await testConnection.press('Enter');
   const testResults = card.getByRole('region', { name: 'Connection test results' });
   await expect(testResults).toContainText('Gmail');
-  const announcement = card.getByRole('status');
+  const announcement = card.getByRole('status', { name: 'Connection test outcome' });
   await expect(announcement).toContainText('Gmail: Read-only access verified');
   await expect(announcement).toContainText('Calendar: Not granted. Reauthorize to request access');
   expect(fixture.calls).toContain('POST /api/google/connection/test');
@@ -268,6 +268,7 @@ test('@google-mock partial grant, stale sync and keyboard disconnect confirmatio
   const confirmation = card.getByRole('group', { name: 'Disconnect Google connection?' });
   const cancel = confirmation.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeFocused();
+  await expect(cancel).toHaveAccessibleDescription(/Both Gmail and Calendar sync will pause/);
   await page.keyboard.press('Escape');
   await expect(confirmation).not.toBeVisible();
   await expect(disconnect).toBeFocused();
