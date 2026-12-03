@@ -32,7 +32,7 @@ It is designed for one person running their own instance. It is not a hosted ser
 | Optional AI assistance | Not implemented; planned as an explicit opt-in |
 | Authentication | None. The API is unauthenticated, and the shipped configurations publish ports on the loopback interface only. Do not expose it to a network. The API refuses requests that are not addressed to `localhost` or `127.0.0.1` and cross-site state-changing requests; that is not authentication |
 | Documentation | Being rewritten. Current documents: this README, [development notes](docs/DEVELOPMENT.md), the [optional external classifier interface](docs/CORRESPONDENCE_SYNC.md), [integrations and compatibility](docs/INTEGRATIONS.md), the [decision records](docs/decisions/), the [roadmap](docs/ROADMAP.md), the [release checklist](docs/RELEASE_CHECKLIST.md) and the [security policy](SECURITY.md) |
-| Release validation | In progress |
+| Release validation | In progress. The [read-only Google setup and rollback procedure](docs/GOOGLE_SETUP.md) awaits a clean Linux Docker run |
 
 Expect breaking changes, including to configuration and data formats, before a first release.
 
