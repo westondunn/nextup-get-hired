@@ -47,9 +47,10 @@ The exact assignment and any validation model are metadata in each [agent prompt
    in-application first run, fix the Today defect, establish the application accessibility
    baseline, prove the six core workflows with integrations off, then run separately approved
    clean-machine and representative-user validation.
-3. **Google connection:** the connect flow (#10) and lifecycle backend (#11) are complete. Finish
-   the Settings controls (#12) and guarded off-by-default enablement. Perform #14 only with an
-   approved dedicated test Google account containing synthetic mailbox and calendar data.
+3. **Google connection.** The connect flow (#10), lifecycle backend (#11), and
+   [Settings controls](https://github.com/westondunn/nextup-get-hired/pull/79) have merged. Complete the Settings accessibility
+   evidence (#12) and guarded development opt-in (#83). Both are prerequisites for the
+   separately approved clean-machine run (#14) with a dedicated Google account and synthetic data.
 4. **Contract and quality work:** the maintainer [accepted deferral of a second mail adapter](https://github.com/westondunn/nextup-get-hired/issues/25#issuecomment-7152825802) after the #24 contract review. Decompose
    correspondence implementation, and schedule the seed, typed-event, and Content/Evidence work
    according to evidence from the core milestone.
@@ -62,11 +63,16 @@ parallel only when it does not delay core evidence or weaken the off-by-default 
 
 ## Existing open issues
 
+On December 2, 2026, the [readiness tracker](https://github.com/westondunn/nextup-get-hired/issues/3) had 21 children.
+Eighteen had closed. The three open children are listed below with the tracker. Its closure
+also requires evidence for the applicable [release gates](RELEASE_CHECKLIST.md).
+
 | Issue | Next action | Prompt |
 | --- | --- | --- |
-| [#3](https://github.com/westondunn/nextup-get-hired/issues/3) | Refresh the stale integration tracker after child decisions; keep it open | [Tracker reconciliation](prompts/open/03-integration-readiness-tracker.md) |
-| [#12](https://github.com/westondunn/nextup-get-hired/issues/12) | Verify the lifecycle controls in the existing Settings card against the [merged backend](https://github.com/westondunn/nextup-get-hired/pull/78) | [Settings lifecycle](prompts/open/12-google-settings-lifecycle.md) |
-| [#14](https://github.com/westondunn/nextup-get-hired/issues/14) | Keep blocked through #12, guarded enablement, and live-account approval | [Clean-machine Google validation](prompts/open/14-google-clean-machine-validation.md) |
+| [#3](https://github.com/westondunn/nextup-get-hired/issues/3) | Record child evidence and outstanding release gates | [Tracker reconciliation](prompts/open/03-integration-readiness-tracker.md) |
+| [#12](https://github.com/westondunn/nextup-get-hired/issues/12) | Record screen-reader announcements and resolve any gaps in the [merged Settings controls](https://github.com/westondunn/nextup-get-hired/pull/79) | [Settings lifecycle](prompts/open/12-google-settings-lifecycle.md) |
+| [#83](https://github.com/westondunn/nextup-get-hired/issues/83) | Enable Gmail and Calendar independently through the local development launcher, with both off by default | [Guarded Google enablement](prompts/open/83-guarded-google-enablement.md) |
+| [#14](https://github.com/westondunn/nextup-get-hired/issues/14) | After #12 and #83, run the written setup and rollback on each claimed platform with separate approval | [Clean-machine Google validation](prompts/open/14-google-clean-machine-validation.md) |
 
 ## Proposed issue drafts
 
@@ -95,7 +101,6 @@ individually.
 
 | Proposed outcome | Draft | Prompt |
 | --- | --- | --- |
-| Add explicit guarded Google enablement while defaults remain off | [Draft](planning/issue-drafts/guarded-google-enablement.md) | [Prompt](prompts/proposed/guarded-google-enablement.md) |
 | Synchronize and separately publish reviewed wiki summaries | [Draft](planning/issue-drafts/sync-publish-wiki.md) | [Prompt](prompts/proposed/sync-publish-wiki.md) |
 | Make seed preview/apply one bounded atomic plan | [Draft](planning/issue-drafts/seed-import-hardening.md) | [Prompt](prompts/proposed/seed-import-hardening.md) |
 | Replace metric text parsing with typed pursuit events | [Draft](planning/issue-drafts/typed-pursuit-events.md) | [Prompt](prompts/proposed/typed-pursuit-events.md) |

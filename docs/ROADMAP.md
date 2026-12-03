@@ -142,9 +142,13 @@ This remains the first connection to be completed and validated. It is not suppo
   - Complete when: the expected-failure cases pass and their marker is removed
   - Evidence: merged in [#42](https://github.com/westondunn/nextup-get-hired/pull/42) as `be66581`; [hosted CI run on `main`](https://github.com/westondunn/nextup-get-hired/actions/runs/43658531564), in which the backend suite has no expected failure left. A repeated or skipped wall-clock time follows RFC 5545, and an event whose start names an unknown zone is left out of the import. Not verified against a live calendar
 
+- [ ] **Outcome: a local development installation can opt in to read-only Gmail and Calendar independently**
+  - Tracking: [#83](https://github.com/westondunn/nextup-get-hired/issues/83). The connect flow (#10) and lifecycle backend (#11) are complete.
+  - Complete when the guarded launcher accepts each explicit selection from the local development file, checks the rendered configuration and keeps both capabilities off by default. Configuration and mocked-provider checks belong to this issue. Live validation follows in #14.
+
 - [ ] **Outcome: the Google setup is validated from a clean machine**
   - Tracking: [#14](https://github.com/westondunn/nextup-get-hired/issues/14)
-  - Priority and dependencies: P1. [Google connect](https://github.com/westondunn/nextup-get-hired/issues/10#issuecomment-7147578227) and the [lifecycle backend](https://github.com/westondunn/nextup-get-hired/issues/11#issuecomment-7152672930) are complete. Validation still requires [Settings](https://github.com/westondunn/nextup-get-hired/issues/12), guarded enablement and separate approval for a dedicated test account and clean machine.
+  - Priority and dependencies: P1. [Google connect](https://github.com/westondunn/nextup-get-hired/issues/10#issuecomment-7147578227) and the [lifecycle backend](https://github.com/westondunn/nextup-get-hired/issues/11#issuecomment-7152672930) are complete. Validation still requires [Settings](https://github.com/westondunn/nextup-get-hired/issues/12), [guarded development enablement](https://github.com/westondunn/nextup-get-hired/issues/83) and separate approval for a dedicated test account and clean machine.
   - Suggested branch: `docs/14-google-oauth-setup`
   - Contributor notes: setup guide under `docs/`, README status table
   - Contribution availability: maintainer-only

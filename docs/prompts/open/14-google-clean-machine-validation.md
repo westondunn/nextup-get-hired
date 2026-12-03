@@ -5,10 +5,10 @@ issue: 14
 primary_model: gpt-6.1-terra
 reasoning_effort: ultra
 validation_model: gpt-6.2-astra
-depends_on: live-10-google-connect-evidence,live-11-google-connection-lifecycle,live-12-google-settings-lifecycle,proposed-guarded-google-enablement
+depends_on: live-10-google-connect-evidence,live-11-google-connection-lifecycle,live-12-google-settings-lifecycle,live-83-guarded-google-enablement
 approval_gates: live-google-account, clean-machine-run, full-verification, documentation-publication
 canonical_sources: docs/decisions/0003-google-connection.md, docs/INTEGRATIONS.md, docs/RELEASE_CHECKLIST.md, https://github.com/westondunn/nextup-get-hired/issues/14
-last_reviewed_commit: f9024aacbfead69bf9afafa93877b9a001f7a59a
+last_reviewed_commit: 688dc09eb7e01e2506beee328fdebf968573c063
 ---
 
 # Validate Google setup from a clean machine
@@ -20,7 +20,7 @@ claimed platform, producing redacted evidence that supports only the configurati
 
 ## Baseline and authority
 
-Refresh issue #14 and confirm #10, #11, #12, guarded enablement, setup documentation, and the target
+Refresh issue #14 and confirm #10, #11, #12, guarded enablement (#83), setup documentation, and the target
 platform are complete. Confirm explicit approval naming the dedicated test account and this run.
 
 ## Scope
