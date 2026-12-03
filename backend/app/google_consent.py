@@ -317,12 +317,12 @@ def _store(
     settings: Settings,
     entry: dict,
     grant: google_oauth.Grant,
-    addresses: tuple[str, ...],
+    addresses: dict[str, str],
 ) -> tuple[bool, bool, str | None]:
     """Store the grant under the row lock.
 
-    Returns whether it was stored, whether it replaced the grant of a different account,
-    and that earlier grant's refresh token when it can be revoked. Nothing is sent to
+    Returns whether it was stored, whether the previous account was unmatched, and the
+    previous grant's refresh token when it can be revoked safely. Nothing is sent to
     Google here, so the lock is never held across a network call.
     """
     # Every change to the connection takes this row lock (decision 0003, section 7). The
@@ -338,17 +338,16 @@ def _store(
         # earlier client and is discarded.
         session.rollback()
         return False, False, None
-    replaced_other, earlier = False, None
+    prior_unmatched, earlier = False, None
     if row.refresh_token_sealed is not None:
         known = (row.account_address or "").lower()
-        # The same account keeps its grant at Google: revoking the earlier token would
-        # end the new one as well. An earlier grant whose account is not known is left
-        # alone for the same reason.
-        if known not in addresses:
-            replaced_other = True
-            # Configuration credentials may share the old grant. Their ownership is
-            # not established here, so leave any remote revocation to the user.
-            if known and not gmail.credentials_present(settings):
+        # The stored address may be a Gmail or Calendar alias. When its source cannot
+        # be checked, a mismatch does not establish that the accounts differ.
+        if known not in addresses.values():
+            prior_unmatched = True
+            prior_sources = set(google_oauth.capabilities_of(row.granted_scopes or []))
+            comparable = prior_sources and prior_sources.issubset(addresses)
+            if known and comparable and not gmail.credentials_present(settings):
                 try:
                     earlier = token_vault.open_sealed(
                         row.refresh_token_sealed, purpose=REFRESH_TOKEN_PURPOSE, settings=settings
@@ -362,12 +361,12 @@ def _store(
     row.key_version = KEY_VERSION
     row.state = "connected"
     row.granted_scopes = sorted(grant.scopes)
-    row.account_address = addresses[0]
+    row.account_address = next(iter(addresses.values()))
     row.connected_at = now
     row.updated_at = now
     google_lifecycle.advance_generation(lifecycle)
     session.commit()
-    return True, replaced_other, earlier
+    return True, prior_unmatched, earlier
 
 
 def _revoked(client: httpx.Client, settings: Settings, token: str) -> bool:
@@ -383,6 +382,9 @@ def _complete(request: Request, session: Session, settings: Settings, entry: dic
     if errors:
         # Google's own error text is neither shown nor logged.
         return "declined" if errors == ["access_denied"] else "failed"
+    selected = set(entry["capabilities"])
+    if not all(_capability_enabled(settings, name) for name in selected):
+        return "failed"
     code = _single(request, "code")
     if code is None or not CODE.fullmatch(code):
         return "failed"
@@ -395,6 +397,11 @@ def _complete(request: Request, session: Session, settings: Settings, entry: dic
     ):
         return "failed"
     client_id = row.client_id
+    # Incremental consent can return an earlier scope. Check its enabled alias when
+    # comparing a stored account, even if this form only requested the new capability.
+    lookup_capabilities = selected.copy()
+    if row.refresh_token_sealed is not None:
+        lookup_capabilities.update(google_oauth.capabilities_of(row.granted_scopes or []))
     # Whether NextUp holds a grant that a revocation at Google could end.
     grant_in_use = row.refresh_token_sealed is not None or gmail.credentials_present(settings)
     try:
@@ -415,7 +422,7 @@ def _complete(request: Request, session: Session, settings: Settings, entry: dic
                 verifier=entry["verifier"],
                 redirect_uri=entry["redirect_address"],
             )
-            if not set(grant.capabilities()) & set(entry["capabilities"]):
+            if selected.isdisjoint(grant.capabilities()):
                 # Nothing that was asked for was granted, so nothing is stored. Google's
                 # revocation ends an account's whole grant to this client, so the returned
                 # token is revoked only when NextUp holds no grant that could be the same.
@@ -424,13 +431,15 @@ def _complete(request: Request, session: Session, settings: Settings, entry: dic
                 return "not_granted"
             if not grant.refresh_token:
                 return "failed"
-            addresses = google_oauth.account_addresses(client, settings, grant)
-            stored, replaced_other, earlier = _store(session, settings, entry, grant, addresses)
+            addresses = google_oauth.account_addresses(
+                client, settings, grant, capabilities=lookup_capabilities
+            )
+            stored, prior_unmatched, earlier = _store(session, settings, entry, grant, addresses)
             if not stored:
                 return "failed"
             # The grant of a different account is revoked once the new one is stored, so a
             # failure before this point leaves the earlier connection as it was.
-            if replaced_other and not (earlier and _revoked(client, settings, earlier)):
+            if prior_unmatched and not (earlier and _revoked(client, settings, earlier)):
                 return "connected_earlier_not_revoked"
             return "connected"
     except SourceError as error:

@@ -34,6 +34,8 @@ These gates apply to every release. The release maintainer records the inventory
 
 - [ ] The release pull request records the candidate commit, review date and outcome for every row. Each claimed status has current evidence, and claims with missing, stale or failing evidence are narrowed or withdrawn. Evidence: pending.
 
+The [December 2 capability inventory](https://github.com/westondunn/nextup-get-hired/pull/84) compared the Google development opt-in with configuration commit [`4d6d99f`](https://github.com/westondunn/nextup-get-hired/commit/4d6d99fa4b23ed6a6d4ec70601578523e9505d2c). Gmail and Calendar are independently available for local development. Support status is **None** for both. The release maintainer must repeat the comparison at the release candidate and link any live evidence from [#14](https://github.com/westondunn/nextup-get-hired/issues/14).
+
 ## Every connection that is offered
 
 These apply to each integration a release lets users enable. The Google gates below are the first instance.

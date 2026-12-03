@@ -29,6 +29,12 @@ x-dev-runtime: &dev-runtime
     NEXTUP_DB_PASSWORD_FILE: /run/secrets/db_app_password
   secrets: [db_app_password]
 
+# These capabilities use the encrypted grant in the API and sync worker.
+x-dev-google-env: &dev-google-env
+  <<: *dev-runtime-env
+  NEXTUP_GMAIL_SYNC_ENABLED: '${NEXTUP_DEV_GMAIL_SYNC_ENABLED:-false}'
+  NEXTUP_CALENDAR_SYNC_ENABLED: '${NEXTUP_DEV_CALENDAR_SYNC_ENABLED:-false}'
+
 services:
   postgres:
     command: [postgres, -c, cluster_name=nextup-oss-dev]
@@ -52,7 +58,7 @@ services:
     # Only the api verifies the local-session setup code, so only it receives the file.
     # The api and the worker read the key that encrypts stored connection credentials.
     environment:
-      <<: *dev-runtime-env
+      <<: *dev-google-env
       NEXTUP_SETUP_CODE_FILE: /run/secrets/setup_code
       NEXTUP_TOKEN_KEY_FILE: /run/secrets/token_key
     secrets: [db_app_password, setup_code, token_key]
@@ -61,7 +67,7 @@ services:
   worker:
     <<: *dev-runtime
     environment:
-      <<: *dev-runtime-env
+      <<: *dev-google-env
       NEXTUP_TOKEN_KEY_FILE: /run/secrets/token_key
     secrets: [db_app_password, token_key]
   scheduler:

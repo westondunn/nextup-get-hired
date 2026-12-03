@@ -107,19 +107,24 @@ def read_correspondence(session: Database):
 @router.put("", dependencies=[Depends(require_session)])
 def save_correspondence(body: CorrespondenceInput, session: Database):
     settings = get_settings()
-    # Turning a sync on needs its flag in configuration and credentials it could use
-    # (decision 0003, section 9).
-    if body.enabled and not settings.gmail_sync_enabled:
-        raise HTTPException(409, GMAIL_SWITCHED_OFF)
-    if body.calendar_enabled and not settings.calendar_sync_enabled:
-        raise HTTPException(409, CALENDAR_SWITCHED_OFF)
     session.execute(insert(CorrespondenceSyncSettings).values(id=1).on_conflict_do_nothing())
     config = session.get(CorrespondenceSyncSettings, 1, with_for_update=True)
     lifecycle = google_lifecycle.lifecycle_row(session, lock=True)
-    if body.enabled and not google_credentials.usable(session, settings, "gmail"):
-        raise HTTPException(409, GMAIL_NOT_CONNECTED)
-    if body.calendar_enabled and not google_credentials.usable(session, settings, "calendar"):
-        raise HTTPException(409, CALENDAR_NOT_CONNECTED)
+    # PUT sends both saved preferences. A disabled capability can retain its previous
+    # preference while the user edits the other. Changing it from off (or paused) to on
+    # still requires installation permission. Workers check installation flags at run time.
+    if body.enabled:
+        if not settings.gmail_sync_enabled:
+            if lifecycle.sync_paused or not (config and config.enabled):
+                raise HTTPException(409, GMAIL_SWITCHED_OFF)
+        elif not google_credentials.usable(session, settings, "gmail"):
+            raise HTTPException(409, GMAIL_NOT_CONNECTED)
+    if body.calendar_enabled:
+        if not settings.calendar_sync_enabled:
+            if lifecycle.sync_paused or not (config and config.calendar_enabled):
+                raise HTTPException(409, CALENDAR_SWITCHED_OFF)
+        elif not google_credentials.usable(session, settings, "calendar"):
+            raise HTTPException(409, CALENDAR_NOT_CONNECTED)
     # A filter change, or a restart after a pause, requires a fresh covered window.
     if config.query != body.query or (
         body.enabled and (lifecycle.sync_paused or not config.enabled)

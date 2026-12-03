@@ -27,7 +27,7 @@ It is designed for one person running their own instance. It is not a hosted ser
 | Database migration safeguards | Implemented; runtime validation in progress |
 | Portable installation (Linux, macOS, Windows) | In progress; no platform is supported yet. Verification has been run on Linux with Docker only |
 | First-run onboarding | [Core setup design accepted](docs/CORE_ONBOARDING.md). Implementation and validation pending |
-| External integrations (job listings from Adzuna and from Greenhouse, Lever and Ashby boards; read-only Gmail and Google Calendar sync) | Present in the code; switched off in every shipped configuration; no supported way to enable them yet. None has a support status; see [integrations and compatibility](docs/INTEGRATIONS.md) |
+| External integrations (job listings from Adzuna and from Greenhouse, Lever and Ashby boards; read-only Gmail and Google Calendar sync) | All ship off. The development launcher has an [opt-in for read-only Google capabilities](docs/DEVELOPMENT.md#google-development-opt-in). Job sources remain disabled. Public support status is None for every row in the [integration matrix](docs/INTEGRATIONS.md) |
 | Other mail and calendar providers | Not implemented; under evaluation, with no commitment to a provider or protocol |
 | Optional AI assistance | Not implemented; planned as an explicit opt-in |
 | Authentication | None. The API is unauthenticated, and the shipped configurations publish ports on the loopback interface only. Do not expose it to a network. The API refuses requests that are not addressed to `localhost` or `127.0.0.1` and cross-site state-changing requests; that is not authentication |

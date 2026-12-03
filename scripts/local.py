@@ -123,14 +123,14 @@ class LocalStack:
         print(self.run(["docker", "compose", "version"]))
 
     def check_config(self):
-        oss_env.check_env_file(self.env_file, self.env)
+        env_values = oss_env.check_env_file(self.env_file, self.env)
         if self.env.name == "dev":
             oss_env.check_dev_secret_files(self.root)
         rendered = self.compose(
             "--profile", "migrate", "--profile", "test", "config", "--format", "json"
         )
         config = json.loads(rendered)
-        oss_env.validate_config(config, self.env, self.protected)
+        oss_env.validate_config(config, self.env, self.protected, env_values=env_values)
         print(
             f"PASS: {self.env.project} isolation (identity, roles, secrets, volumes, images, "
             "ports, database, migrations)"

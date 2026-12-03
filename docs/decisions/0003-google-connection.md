@@ -99,7 +99,7 @@ The authorization code arrives in the callback's query string. It is short-lived
 | Calendar: read | `https://www.googleapis.com/auth/calendar.readonly` | Reading every calendar the account can see | Reads events from the primary calendar inside the sync window |
 
 - The user chooses mail, calendar or both when connecting. One is never requested because the other was.
-- Google lets the user grant only some of what is requested, and says applications "can't assume users grant all requested scopes" and should "handle any denial of scopes by disabling relevant features" ([Granular permissions][g-granular]). NextUp reads the `scope` field of the token response and treats only the capabilities actually granted as available.
+- Google lets the user grant only some of what is requested, and says applications "can't assume users grant all requested scopes" and should "handle any denial of scopes by disabling relevant features" ([Granular permissions][g-granular]). NextUp reads the `scope` field of the token response and records the actual grant. Before exchanging the code it rechecks that all selected capabilities are still enabled. Account lookup uses only enabled, granted capabilities selected by the user or needed to compare a previously stored identity.
 - Settings shows two things separately: what Google granted, and what NextUp is set to use. Switching a capability off in NextUp stops NextUp using it; it does not reduce what the credential permits.
 - Google's revocation "removes all OAuth 2.0 scopes previously granted to a project" ([Web server flow][g-web]). There is no way to revoke one capability. To narrow a grant the user disconnects and connects again with fewer capabilities.
 - No identity scope is added. The connected account's address is read through an API the grant already covers.
@@ -137,7 +137,7 @@ Disconnect makes at most one remote attempt within five seconds. It skips that a
 
 #### Lifecycle API and troubleshooting
 
-In every shipped configuration both Google capabilities are switched off. The guarded enablement path and clean-machine setup are tracked in [#14](https://github.com/westondunn/nextup-get-hired/issues/14). In an eligible configuration, unlock the local session, save the registered client in Settings and start consent with the required read-only capabilities. The [Settings walkthrough](../DEVELOPMENT.md#google-connection-in-settings) describes testing, reauthorization, disconnect and recovery. The backend contract is:
+Both Google capabilities ship off. The [local development opt-in](../DEVELOPMENT.md#google-development-opt-in) enables each independently under [#83](https://github.com/westondunn/nextup-get-hired/issues/83). Clean-machine validation remains open in [#14](https://github.com/westondunn/nextup-get-hired/issues/14). In an eligible configuration, unlock the local session, save the registered client in Settings and start consent with the required read-only capabilities. The [Settings walkthrough](../DEVELOPMENT.md#google-connection-in-settings) describes testing, reauthorization, disconnect and recovery. The backend contract is:
 
 | Local endpoint | Result |
 | --- | --- |
@@ -194,7 +194,7 @@ Every row leaves the application usable without Google, and none changes an impo
 
 **Implementation notes, 2026-11-15 ([#10](https://github.com/westondunn/nextup-get-hired/issues/10)).** Two implementation choices narrowed the original wording. Google's revocation ends an account's whole grant to a client, so a revocation at the wrong moment can end a grant NextUp is using.
 
-- **A different account.** The new grant is stored first. NextUp then attempts revocation of the earlier grant only if its account is known, differs from the replacement and no complete configuration fallback may share it. If storing fails, nothing has been revoked and the earlier connection still works. The row lock is not held while Google is contacted. When the same account connects again, nothing is revoked.
+- **A different account.** The new grant is stored first. NextUp then attempts revocation of the earlier grant only if its account is known, differs from the replacement and no complete configuration fallback may share it. When the old identifier may be an alias from a capability that can no longer be queried, NextUp preserves remote access and reports that earlier access may remain. If storing fails, nothing has been revoked and the earlier connection still works. The row lock is not held while Google is contacted. When the same account connects again, nothing is revoked.
 - **None of the capabilities asked for is granted.** Nothing is stored, as written. The returned token is discarded. NextUp attempts revocation only if it holds neither a stored grant nor a complete configuration fallback. Revoking shared access could invalidate the earlier connection. The maintainer confirmed this wording for #10 on 2026-11-23.
 
 ## Google connect evidence
@@ -220,9 +220,9 @@ On 2026-11-23 the maintainer approved reconciling #10 with the failure behavior 
 | --- | --- | --- |
 | Google's authorization endpoint | Client ID, redirect address, scopes, `state`, PKCE challenge | The user's browser |
 | Google's token and revocation endpoints | Authorization code, client ID, client secret, PKCE verifier, refresh token | The `api` and `worker` services |
-| Gmail and Calendar APIs | Read requests with an access token | The `worker` service |
+| Gmail and Calendar APIs | Access token and read requests, including the configured Gmail search or Calendar time window | The `api` service for account lookup and connection tests, and the `worker` for sync |
 
-Nothing is sent to the NextUp project or to any other party. Data flows from Google to the local installation only.
+The selected Google services receive these requests and return the results to the local installation. NextUp imports are stored locally.
 
 ## Alternatives considered
 
@@ -247,7 +247,7 @@ Nothing is sent to the NextUp project or to any other party. Data flows from Goo
 1. **Connect** ([#10](https://github.com/westondunn/nextup-get-hired/issues/10)): the key secret in the launcher and Compose validation, the migration, saving client credentials, the start and callback routes, the `NXG-C08` change, and stored credentials reaching the adapters. Mocked provider calls only.
 2. **Manage** ([#11](https://github.com/westondunn/nextup-get-hired/issues/11)): status, test, reauthorize, disconnect with revocation, and the needs-reauthorization state.
 3. **Settings** ([#12](https://github.com/westondunn/nextup-get-hired/issues/12)): the redirect addresses to register, granted and used capabilities shown separately, actionable errors, accessibility coverage.
-4. **Validate** ([#14](https://github.com/westondunn/nextup-get-hired/issues/14)): the setup guide, the explicit way to switch a flag on, and a clean-machine run. A live-account test needs separate approval.
+4. **Validate** ([#14](https://github.com/westondunn/nextup-get-hired/issues/14)): the setup guide and a clean-machine run using the opt-in from [#83](https://github.com/westondunn/nextup-get-hired/issues/83). A live-account test needs separate approval.
 
 The all-day event work ([#38](https://github.com/westondunn/nextup-get-hired/issues/38)) also adds a migration. Whichever lands first is the first revision after the pinned history.
 
