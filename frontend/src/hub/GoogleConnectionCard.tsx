@@ -345,7 +345,6 @@ function UnlockedConnection({
       if (id !== sequence.current) return;
       accept(response.connection);
       setProbes(response.capabilities);
-      setNotice('Connection test completed.');
       callbacks.current.onConnectionChanged?.('test');
     } catch (e) {
       if (id === sequence.current)
@@ -532,8 +531,9 @@ function UnlockedConnection({
             <button
               aria-describedby={testDescriptionId}
               type="button"
-              className={actionButton}
-              disabled={!!busy || reading || confirming}
+              className={actionButton + ' aria-disabled:opacity-50'}
+              aria-disabled={busy === 'test' || undefined}
+              disabled={(!!busy && busy !== 'test') || reading || confirming}
               onClick={() => void testGrant()}
             >
               Test connection
@@ -567,7 +567,9 @@ function UnlockedConnection({
               ? 'Disconnecting…'
               : notice}
       </p>
-      {probes && <GoogleTestResults results={probes} />}
+      <div role="status" aria-label="Connection test outcome" aria-atomic="true">
+        {probes && <GoogleTestResults results={probes} />}
+      </div>
       {warning && (
         <div role="alert" className="mt-2 text-sm text-amber-900">
           {warning}{' '}
@@ -584,7 +586,6 @@ function UnlockedConnection({
       {confirming && (
         <fieldset
           className="mt-2 min-w-0 rounded border border-amber-300 p-3"
-          aria-describedby={confirmId}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault();
@@ -611,6 +612,7 @@ function UnlockedConnection({
           <div className="flex flex-wrap gap-2">
             <button
               ref={cancel}
+              aria-describedby={confirmId}
               type="button"
               disabled={!!busy}
               className={actionButton}

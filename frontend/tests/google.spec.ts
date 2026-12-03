@@ -255,7 +255,9 @@ test('@google-mock partial grant, stale sync and keyboard disconnect confirmatio
   await testConnection.press('Enter');
   const testResults = card.getByRole('region', { name: 'Connection test results' });
   await expect(testResults).toContainText('Gmail');
-  await expect(testResults).toContainText('Calendar');
+  const announcement = card.getByRole('status', { name: 'Connection test outcome' });
+  await expect(announcement).toContainText('Gmail: Read-only access verified');
+  await expect(announcement).toContainText('Calendar: Not granted. Reauthorize to request access');
   expect(fixture.calls).toContain('POST /api/google/connection/test');
 
   const disconnect = card.getByRole('button', {
@@ -266,6 +268,7 @@ test('@google-mock partial grant, stale sync and keyboard disconnect confirmatio
   const confirmation = card.getByRole('group', { name: 'Disconnect Google connection?' });
   const cancel = confirmation.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeFocused();
+  await expect(cancel).toHaveAccessibleDescription(/Both Gmail and Calendar sync will pause/);
   await page.keyboard.press('Escape');
   await expect(confirmation).not.toBeVisible();
   await expect(disconnect).toBeFocused();
@@ -328,7 +331,11 @@ test('@google-mock a pending probe preserves edits to the Gmail sync query', asy
   });
   const { card } = await openGoogleSettings(page);
   const earlierReads = fixture.syncReads;
-  await card.getByRole('button', { name: 'Test connection' }).click();
+  const testConnection = card.getByRole('button', { name: 'Test connection' });
+  await testConnection.press('Enter');
+  await expect(testConnection).toBeDisabled();
+  await expect(testConnection).toBeFocused();
+  await page.keyboard.press('Enter');
   const query = page.getByRole('textbox', { name: 'Gmail search query' });
   await query.fill('label:my-unsaved-filter');
   const updatedSettings = page.waitForResponse(
@@ -340,6 +347,9 @@ test('@google-mock a pending probe preserves edits to the Gmail sync query', asy
   await updatedSettings;
   await expect(card.getByRole('region', { name: 'Connection test results' })).toBeVisible();
   expect(fixture.syncReads).toBeGreaterThan(earlierReads);
+  expect(fixture.calls.filter((call) => call === 'POST /api/google/connection/test')).toHaveLength(
+    1,
+  );
   await expect(query).toBeFocused();
   await expect(query).toHaveValue('label:my-unsaved-filter');
   expect(fixture.external).toEqual([]);
