@@ -67,7 +67,7 @@ Open **Settings → Integrations** and unlock the session with the installation'
 - **Test connection** checks only the enabled capabilities included in the saved grant. A successful test imports nothing. For a missing scope or revoked grant, reauthorize. For an administrator restriction, contact the account administrator. Retry a temporary outage later.
 - **Disconnect** asks for confirmation, removes the saved client and grant, and pauses both syncs. Imported records and edits are preserved. An unconfirmed revocation includes instructions to check third-party access in Google Account. Credentials supplied through installation configuration are managed there. Resuming sync requires an explicit settings change.
 
-The synthetic example shows a successful Gmail connection test alongside a stale Gmail sync. Google has yet to grant Calendar access. Settings announces each capability’s result when the test finishes.
+The synthetic example shows a successful Gmail connection test alongside a stale Gmail sync. Google has yet to grant Calendar access. Settings announces each capability’s result when the test finishes. The [release checklist](RELEASE_CHECKLIST.md#google-connection) records which announcements a listener verified.
 
 ![Google connection in Settings showing stale Gmail sync history, verified Gmail read access, and the prompt to reauthorize Calendar](images/google-connection-settings.png)
 
